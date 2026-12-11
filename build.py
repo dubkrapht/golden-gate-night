@@ -33,6 +33,14 @@ EDITOR_SWAPS = {
     "f5a97f": "f3a257",  # numbers, constants, decorators: Golden Yellow (#309 with Violet Blue)
 }
 
+# Foregrounds set on one attribute after the remap. Catppuccin gives fields the
+# text colour, so `{ qty: qty }` and `order.qty` read as one colour without this.
+ATTR_COLORS = {
+    # object keys, property access, class fields: Vandyke Red #82241F lifted to 5:1
+    # (#316 with Dull Viridian Green and Violet)
+    "DEFAULT_INSTANCE_FIELD": "d67166",
+}
+
 NAME = "Golden Gate Night"
 PLUGIN_XML = f"""<idea-plugin>
   <id>io.github.dubkrapht.golden-gate-night</id>
@@ -158,6 +166,10 @@ def main(src_jar, out_jar):
             scheme = scheme.replace(f'value="{old}"', f'value="{new}"')
         scheme = recolor(scheme).replace(
             '<scheme name="Catppuccin Macchiato"', f'<scheme name="{NAME}"', 1)
+        for attr, fg in ATTR_COLORS.items():
+            scheme, n = re.subn(rf'(<option name="{attr}">\s*<value>\s*<option name="FOREGROUND" value=")[0-9a-f]{{6}}"',
+                                rf'\g<1>{fg}"', scheme)
+            assert n == 1, f"{attr} foreground not found in upstream scheme"
     assert f'<scheme name="{NAME}"' in scheme, "scheme header changed upstream"
     with zipfile.ZipFile(out_jar, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
